@@ -76,6 +76,7 @@ td { font-size:13px; }
 
 
 @media (max-width: 900px) { .kpis { grid-template-columns:1fr 1fr; } .grid2 { grid-template-columns:1fr; } .db-toolbar { grid-template-columns:1fr; } header { padding:30px 24px; } .header-inner { flex-direction:column; } .header-actions { justify-content:flex-start; } .container { padding:22px 18px 48px; } }
+.tldr-box{margin:3px 0 6px 14px;padding:4px 9px;border-left:2px solid #2563eb;background:rgba(37,99,235,0.06);border-radius:0 5px 5px 0;font-size:12px;line-height:1.45;color:inherit}.tldr-box b{color:#2563eb;font-size:10px;letter-spacing:.04em;margin-right:3px}
 </style>
 </head>
 <body>
@@ -681,8 +682,11 @@ Type: Other</title></circle><circle cx="680" cy="55" r="6" fill="#2563eb" opacit
   const count = document.getElementById('authorDbCount');
   const empty = document.getElementById('authorDbEmpty');
 
+  let TLDRS = {};
+  const tldrText = (id) => { const v = TLDRS[String(id)]; if (!v) return ''; return Array.isArray(v) ? (v[0] || v[1] || '') : String(v); };
+  const tldrSearch = (id) => { const v = TLDRS[String(id)]; if (!v) return ''; return Array.isArray(v) ? v.join(' ') : String(v); };
   const esc = (value) => String(value).replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-  const haystack = (row) => [row.author, row.institution, row.type, row.paperIds.join(' '), row.sessions.join(' '), row.papers.map((paper) => paper.title).join(' ')].join(' ').toLowerCase();
+  const haystack = (row) => [row.author, row.institution, row.type, row.paperIds.join(' '), row.sessions.join(' '), row.papers.map((paper) => paper.title + ' ' + tldrSearch(paper.id)).join(' ')].join(' ').toLowerCase();
 
   const sortRows = (items) => {
     const mode = sortSelect.value;
@@ -706,7 +710,7 @@ Type: Other</title></circle><circle cx="680" cy="55" r="6" fill="#2563eb" opacit
         <td>${esc(row.institution)}</td>
         <td>${esc(row.type)}</td>
         <td>${row.paperCount}</td>
-        <td class="paper-list">${row.papers.map((paper) => `<div><b>${esc(paper.id)}</b> ${esc(paper.title)}</div>`).join('')}${row.sessions.length ? `<span>${esc(row.sessions.join(', '))}</span>` : ''}</td>
+        <td class="paper-list">${row.papers.map((paper) => `<div><b>${esc(paper.id)}</b> ${esc(paper.title)}${tldrText(paper.id) ? `<div class="tldr-box"><b>TL;DR</b> ${esc(tldrText(paper.id))}</div>` : ''}</div>`).join('')}${row.sessions.length ? `<span>${esc(row.sessions.join(', '))}</span>` : ''}</td>
       </tr>`).join('');
   };
 
@@ -719,6 +723,7 @@ Type: Other</title></circle><circle cx="680" cy="55" r="6" fill="#2563eb" opacit
     search.focus();
   });
   count.textContent = `${rows.length.toLocaleString()} rows`;
+  fetch('tldrs.json').then((r) => (r.ok ? r.json() : {})).then((d) => { TLDRS = d || {}; if (hasRenderedAuthorDb) render(); }).catch(() => {});
 
 })();
 </script>
